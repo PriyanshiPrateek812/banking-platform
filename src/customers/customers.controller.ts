@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
+import { FindCustomerDto } from './dto/find-customer.dto';
 
 @Controller('customers')
 export class CustomersController {
@@ -13,9 +14,21 @@ export class CustomersController {
         return this.customersService.create(dto);
     }
 
+    // @Get()
+    // findAll(){
+    //     return this.customersService.findAll();
+    // }
+
     @Get()
-    findAll(){
-        return this.customersService.findAll();
+    findAllByFilters(@Query() filters: FindCustomerDto){
+        // console.log("QUERY: ", filterDto);
+        return this.customersService.findAllByFilters(filters);
+    }
+
+    //Putting fixed routes before parameter routes is a standard convention.
+    @Get('paginated')
+    findPaginated(@Query() filters: FindCustomerDto){
+        return this.customersService.findPaginated(filters);
     }
 
     @Get('/:id')
