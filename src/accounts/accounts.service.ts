@@ -32,5 +32,7 @@ export class AccountsService {
         return this.accountRepo.save(account);
     }
 
-    
+    findAllAccounts(): Promise<Accounts[]>{
+        return this.accountRepo.find();
+    }
 }

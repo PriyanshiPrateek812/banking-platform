@@ -2,7 +2,7 @@ import { Check, Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, Primary
 import { Customer } from "../../customers/entities/customer.entity";
 
 @Entity('account')
-@Check('Check_accounts_balance_nonnegative', '"balance">=0')
+@Check('Check_accounts_balance_nonnegative', '"balance">=0') //For PG to enforce this in case of updation
 export class Accounts{
     
     @PrimaryGeneratedColumn('uuid')
@@ -26,10 +26,10 @@ export class Accounts{
     })
     balance: string;
 
-    @CreateDateColumn()
+    @CreateDateColumn({ type: 'timestamptz' })
     createdAt: Date;
 
-    @UpdateDateColumn()
+    @UpdateDateColumn({ type: 'timestamptz' })
     updatedAt: Date;
 
 }

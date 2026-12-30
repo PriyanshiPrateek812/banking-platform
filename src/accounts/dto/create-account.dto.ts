@@ -5,7 +5,7 @@ export class CreateAccountDto{
     customerId: string;
 
     @Matches(/^\d{1,16}(\.\d{1,2})?$/,{
-        message: 'initialBalance must be a non-negative amount with upto 2 decimal places.',
+        message: 'initialBalance must be a non-negative amount with up to 2 decimal places.',
     })
     initialBalance: string;
 }
