@@ -4,7 +4,7 @@ import { Customer } from './entities/customer.entity';
 import { Repository, SelectQueryBuilder } from 'typeorm';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { FindCustomerDto } from './dto/find-customer.dto';
-import { PaginatedCustomers } from './interfaces/paginated-customers.interface';
+import { CustomersMetaData } from './interfaces/paginated-customers.interface';
 import { CustomerSortBy } from './enums/customer-sort-by.enum';
 import { SortOrder } from './enums/customer-sort-order.enum';
 
@@ -69,7 +69,7 @@ export class CustomersService {
             })
         }
 
-        //First DTO Validation
+        //First DTO Validation for checking date format
         //Next business validation
         if (
             filters.startDate &&
@@ -99,9 +99,11 @@ export class CustomersService {
         //A consistent order makes pagination predictable when the underlying data hasn't changed. New inserts or updates can still shift offset-based pages. CURSOR PAGINATION*
         const sortOrder = filters.sortOrder ?? SortOrder.ASC;
 
+        //.orderBy(\c.${sortBy}`, sortOrder)sorts by the selected customer field (such asc.name`) in ascending or descending order.
+        //.addOrderBy('c.id', 'ASC') adds customer ID as a tie-breaker when multiple customers have the same value for the first sort field. This makes ordering more consistent across results.
         query
         .orderBy(`c.${sortBy}`, sortOrder)
-        .addOrderBy('c.id', 'ASC');
+        .addOrderBy('c.id', sortOrder);
 
         const { page, limit } = filters;
         query.skip((page - 1) * limit);
@@ -117,26 +119,13 @@ export class CustomersService {
         return this.buildCustomerQuery(filters).getMany();
     }
 
-    async findPaginated(
+    async findWithMetaData(
         filters: FindCustomerDto
-    ): Promise<PaginatedCustomers>{
-        const {page, limit} = filters;
-        // const customers = await this.findAllByFilters(filters);
-        
-        // return {
-        //     data: customers,
-        //     meta: {
-        //         total: customers.length,
-        //         page,
-        //         limit,
-        //         totalPages: Math.ceil(customers.length/limit)
-        //     },
-        // }
+    ): Promise<CustomersMetaData>{
+        const { page, limit } = filters;
+  
         const query = this.buildCustomerQuery(filters);
-
-        query.orderBy('c.id', 'ASC');
-
-        const [customers, total] = await query.getManyAndCount();
+        const [customers, total] = await query.getManyAndCount(); //It returns a tuple containing the current page's records and the total number of matching records before pagination.
 
         return {
             data: customers,

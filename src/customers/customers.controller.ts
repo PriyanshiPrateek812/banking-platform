@@ -26,9 +26,9 @@ export class CustomersController {
     }
 
     //Putting fixed routes before parameter routes is a standard convention.
-    @Get('paginated')
-    findPaginated(@Query() filters: FindCustomerDto){
-        return this.customersService.findPaginated(filters);
+    @Get('meta')
+    findWithMetaData(@Query() filters: FindCustomerDto){
+        return this.customersService.findWithMetaData(filters);
     }
 
     @Get('/:id')

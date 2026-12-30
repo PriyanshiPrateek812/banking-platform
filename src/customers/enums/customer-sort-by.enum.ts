@@ -1,5 +1,3 @@
-import { CustomerStatus } from "../entities/customer-status.enum";
-
 export enum CustomerSortBy{
     NAME='name',
     CREATED_AT='createdAt',
