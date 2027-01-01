@@ -189,4 +189,12 @@ export class TransfersService {
 
     return transfer;
   }
+
+  async findById(id: string): Promise<Transfer> {
+    const transfer = await this.dataSource.getRepository(Transfer).findOneBy({id});
+    if(!transfer){
+      throw new NotFoundException('Transfer not found');
+    }
+    return transfer;
+  }
 }
