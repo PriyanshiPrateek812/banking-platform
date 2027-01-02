@@ -14,6 +14,11 @@ export class TransfersController {
         return this.transfersService.create(dto);
     }
 
+    @Get()
+    findAll(): Promise<Transfer[]>{
+        return this.transfersService.findAll();
+    }
+
     @Get('/:id')
     findById(
         //throws 400 Bad Request Err if id is not in valid uuid format
