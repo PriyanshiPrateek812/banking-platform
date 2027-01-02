@@ -1,6 +1,6 @@
 import { TransferAudit } from "../entities/transfer-audit.entity";
 
-export interface AuditData{
+export interface AuditMetaData{
     data: TransferAudit[],
     meta:{
         total: number,

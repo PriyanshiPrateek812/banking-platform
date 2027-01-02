@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { TransferAudit } from "./entities/transfer-audit.entity";
 import { Repository } from "typeorm";
-import { AuditData } from "./interfaces/audit-data.interface";
+import { AuditMetaData } from "./interfaces/audit-data.interface";
 import { FindTransferAuditDto } from "./dto/transfer-audit.dto";
 
 @Injectable()
@@ -12,7 +12,7 @@ export class TransferAuditsService{
         private readonly auditRepo: Repository<TransferAudit>,
     ){}
     
-    async findAll(filters: FindTransferAuditDto): Promise<AuditData>{
+    async findAll(filters: FindTransferAuditDto): Promise<AuditMetaData>{
         const {page, limit} = filters;
         const [data, total] = await this.auditRepo.findAndCount({
             order:{
