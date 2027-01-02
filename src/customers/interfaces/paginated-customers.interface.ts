@@ -1,11 +1,11 @@
 import { Customer } from "../entities/customer.entity";
 
 export interface CustomersMetaData{
-    data: Customer[];
+    data: Customer[],
     meta: {
-        total: number;
-        page: number;
-        limit: number;
-        totalPages: number;
+        total: number,
+        page: number,
+        limit: number,
+        totalPages: number,
     };
 }

@@ -12,6 +12,8 @@ import { Transfer } from './entities/transfer.entity';
 import { TransferStatus } from './enums/transfer-status.enum';
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { paiseToRupees, toPaise } from './utils';
+import { TransferAudit } from './entities/transfer-audit.entity';
+import { TransferAuditEvent } from './enums/transfer-audit-event.enum';
 
 @Injectable()
 export class TransfersService {
@@ -20,6 +22,7 @@ export class TransfersService {
   ) {}
 
   async create(dto: CreateTransferDto): Promise<Transfer> {
+    //My transfer service uses PostgreSQL transactions through TypeORM. It locks both account rows using pessimistic write locks, acquiring them in a consistent order to reduce deadlocks. It checks balances after acquiring the locks, updates both accounts, and saves the transfer within the same transaction. If an operation fails before commit, the transaction rolls back.
     const sourceId = dto.sourceAccountId.toLowerCase();
     const destinationId = dto.destinationAccountId.toLowerCase();
 
@@ -32,6 +35,12 @@ export class TransfersService {
     }
 
     const amount = toPaise(dto.amount);
+
+    if (amount <= 0n) {
+      throw new BadRequestException(
+        'Transfer amount must be greater than zero',
+      );
+    }
     
     try {
       // 2. Start database transaction
@@ -39,6 +48,7 @@ export class TransfersService {
       return await this.dataSource.transaction(async (manager) => {
         const accountRepo = manager.getRepository(Accounts);
         const transferRepo = manager.getRepository(Transfer);
+        const auditRepo = manager.getRepository(TransferAudit);
 
         // 3. Check whether this request already exists
 
@@ -74,7 +84,14 @@ export class TransfersService {
 
           accounts.set(account.id, account);
         }
+        // 4.1 Check again for existing transfer after acquiring locks to handle concurrent requests
+        const existingTransfer2 = await transferRepo.findOneBy({
+          requestReference: dto.requestReference,
+        });
 
+        if (existingTransfer2) {
+          return this.handleExistingTransfer(existingTransfer2, dto);
+        }
         // 5. Get source and destination accounts
 
         const source = accounts.get(sourceId);
@@ -134,9 +151,33 @@ export class TransfersService {
 
         const savedTransfer = await transferRepo.save(transfer);
 
-        // 11. Save audit record here once implemented.
+        // 11. Save audit record 
+        const audit = auditRepo.create({
+          transferId: savedTransfer.id,
+          eventType: TransferAuditEvent.COMPLETED,
 
+          sourceBalanceBefore: paiseToRupees(sourceBalance),
+          sourceBalanceAfter: paiseToRupees(newSourceBalance),
+
+          destinationBalanceBefore: paiseToRupees(destinationBalance),
+          destinationBalanceAfter: paiseToRupees(newDestinationBalance),
+        })
+        await auditRepo.save(audit);
         return savedTransfer;
+// Save source
+//     ↓
+// Save destination
+//     ↓
+// Save transfer
+//     ↓
+// Return from callback
+//     ↓
+// TypeORM sends COMMIT
+//     ↓
+// PostgreSQL releases locks
+//     ↓
+// Transaction promise resolves
+//If an error occurs, PostgreSQL releases the locks when the transaction rolls back.
       });
 
       // TypeORM commits before the transaction promise resolves.
@@ -187,6 +228,18 @@ export class TransfersService {
       );
     }
 
+    return transfer;
+  }
+
+  findAll(): Promise<Transfer[]> {
+    return this.dataSource.getRepository(Transfer).find();
+  }
+
+  async findById(id: string): Promise<Transfer> {
+    const transfer = await this.dataSource.getRepository(Transfer).findOneBy({id});
+    if(!transfer){
+      throw new NotFoundException('Transfer not found');
+    }
     return transfer;
   }
 }
