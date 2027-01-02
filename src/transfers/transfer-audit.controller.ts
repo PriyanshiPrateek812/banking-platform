@@ -1,7 +1,7 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from "@nestjs/common";
 import { TransferAuditsService } from "./transfer-audit.service";
 import { FindTransferAuditDto } from "./dto/transfer-audit.dto";
-import { AuditData } from "./interfaces/audit-data.interface";
+import { AuditMetaData } from "./interfaces/audit-data.interface";
 import { TransferAudit } from "./entities/transfer-audit.entity";
 
 @Controller('transfers-audit')
@@ -11,7 +11,7 @@ export class TransferAuditsController{
     ){}
 
     @Get()
-    findAll(@Query() filters: FindTransferAuditDto): Promise<AuditData>{
+    findAll(@Query() filters: FindTransferAuditDto): Promise<AuditMetaData>{
         return this.auditServices.findAll(filters);
     }
     
